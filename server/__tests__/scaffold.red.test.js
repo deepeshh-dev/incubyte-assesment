@@ -1,10 +1,10 @@
 /**
- * Red-phase placeholder — Commit 4 services land in the next phase.
+ * Red-phase placeholder — Commit 5 controllers land in the next phase.
  */
 
-describe('Commit 4 — business services (Red)', () => {
-  it('exports employeeService from services/employeeService.js', async () => {
-    const mod = await import('../src/services/employeeService.js');
-    expect(mod.employeeService).toBeDefined();
+describe('Commit 5 — Express controllers (Red)', () => {
+  it('exports employeeController from controllers/employeeController.js', async () => {
+    const mod = await import('../src/controllers/employeeController.js');
+    expect(mod.employeeController).toBeDefined();
   });
 });
