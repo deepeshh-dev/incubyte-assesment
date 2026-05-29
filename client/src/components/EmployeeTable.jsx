@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Button, Input, Popconfirm, Select, Space, Table } from 'antd';
+import { Button, Card, Input, Popconfirm, Select, Skeleton, Space, Table } from 'antd';
 import { useEmployees } from '../hooks/useEmployees.js';
 import { useDeleteEmployee } from '../hooks/useEmployeeMutations.js';
 import EmployeeFormModal from './EmployeeFormModal.jsx';
@@ -18,6 +18,7 @@ export default function EmployeeTable() {
   const [country, setCountry] = useState();
   const [department, setDepartment] = useState();
   const [page, setPage] = useState(1);
+  const [debouncedPageSize, setDebouncedPageSize] = useState(20);
   const [pageSize, setPageSize] = useState(20);
   const [modal, setModal] = useState({ open: false, mode: 'create', employee: null });
 
@@ -84,6 +85,22 @@ export default function EmployeeTable() {
       ),
     },
   ];
+
+  if (isLoading) {
+    return (
+      <section className="employee-table">
+        <Space wrap className="employee-table__filters" style={{ marginBottom: '1.5rem' }}>
+          <Skeleton.Button active style={{ width: 280, height: 32 }} />
+          <Skeleton.Button active style={{ width: 140, height: 32 }} />
+          <Skeleton.Button active style={{ width: 180, height: 32 }} />
+          <Skeleton.Button active style={{ width: 120, height: 32 }} />
+        </Space>
+        <Card bordered={false}>
+          <Skeleton active paragraph={{ rows: 10 }} />
+        </Card>
+      </section>
+    );
+  }
 
   return (
     <section className="employee-table">
