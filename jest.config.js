@@ -8,6 +8,5 @@ export default {
       moduleFileExtensions: ['js', 'json'],
     },
     '<rootDir>/server',
-    '<rootDir>/client',
   ],
 };

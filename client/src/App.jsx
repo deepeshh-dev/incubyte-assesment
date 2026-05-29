@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { ConfigProvider, theme } from 'antd';
+import { ConfigProvider, Tabs, theme } from 'antd';
 import EmployeeTable from './components/EmployeeTable.jsx';
+import InsightsDashboard from './components/InsightsDashboard.jsx';
 import './App.css';
 
 const queryClient = new QueryClient({
@@ -10,6 +11,19 @@ const queryClient = new QueryClient({
 });
 
 export default function App() {
+  const tabItems = [
+    {
+      key: 'roster',
+      label: 'Employee Roster',
+      children: <EmployeeTable />,
+    },
+    {
+      key: 'insights',
+      label: 'Salary Insights',
+      children: <InsightsDashboard />,
+    },
+  ];
+
   return (
     <QueryClientProvider client={queryClient}>
       <ConfigProvider theme={{ algorithm: theme.darkAlgorithm }}>
@@ -19,7 +33,7 @@ export default function App() {
             <p>HR roster &amp; salary analytics</p>
           </header>
           <main className="app__main">
-            <EmployeeTable />
+            <Tabs defaultActiveKey="roster" items={tabItems} className="app__tabs" />
           </main>
         </div>
       </ConfigProvider>
