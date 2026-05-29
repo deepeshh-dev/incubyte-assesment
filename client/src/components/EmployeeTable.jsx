@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Input, Select, Space, Table } from 'antd';
+import { Button, Input, Popconfirm, Select, Space, Table } from 'antd';
 import { useEmployees } from '../hooks/useEmployees.js';
+import { useDeleteEmployee } from '../hooks/useEmployeeMutations.js';
+import EmployeeFormModal from './EmployeeFormModal.jsx';
 
 const { Search } = Input;
 
@@ -17,6 +19,9 @@ export default function EmployeeTable() {
   const [department, setDepartment] = useState();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
+  const [modal, setModal] = useState({ open: false, mode: 'create', employee: null });
+
+  const deleteMutation = useDeleteEmployee();
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(search.trim()), 300);
@@ -41,7 +46,7 @@ export default function EmployeeTable() {
   const { data, isLoading, isFetching } = useEmployees(filters);
 
   const columns = [
-    { title: 'Name', dataIndex: 'fullName', key: 'fullName', sorter: false },
+    { title: 'Name', dataIndex: 'fullName', key: 'fullName' },
     { title: 'Job title', dataIndex: 'jobTitle', key: 'jobTitle' },
     { title: 'Country', dataIndex: 'country', key: 'country', width: 100 },
     { title: 'Department', dataIndex: 'department', key: 'department' },
@@ -51,6 +56,32 @@ export default function EmployeeTable() {
       key: 'salary',
       width: 120,
       render: (value) => currency.format(value),
+    },
+    {
+      title: 'Actions',
+      key: 'actions',
+      width: 160,
+      render: (_, record) => (
+        <Space>
+          <Button
+            type="link"
+            aria-label={`Edit ${record.fullName}`}
+            onClick={() => setModal({ open: true, mode: 'edit', employee: record })}
+          >
+            Edit
+          </Button>
+          <Popconfirm
+            title="Delete this employee?"
+            okText="Delete"
+            okButtonProps={{ danger: true }}
+            onConfirm={() => deleteMutation.mutate(record._id)}
+          >
+            <Button type="link" danger aria-label={`Delete ${record.fullName}`}>
+              Delete
+            </Button>
+          </Popconfirm>
+        </Space>
+      ),
     },
   ];
 
@@ -63,6 +94,7 @@ export default function EmployeeTable() {
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           style={{ width: 280 }}
+          aria-label="Search employees"
         />
         <Select
           allowClear
@@ -92,6 +124,9 @@ export default function EmployeeTable() {
             { value: 'Operations', label: 'Operations' },
           ]}
         />
+        <Button type="primary" onClick={() => setModal({ open: true, mode: 'create', employee: null })}>
+          Add employee
+        </Button>
       </Space>
 
       <Table
@@ -109,6 +144,13 @@ export default function EmployeeTable() {
             setPageSize(nextSize);
           },
         }}
+      />
+
+      <EmployeeFormModal
+        open={modal.open}
+        mode={modal.mode}
+        employee={modal.employee}
+        onClose={() => setModal({ open: false, mode: 'create', employee: null })}
       />
     </section>
   );

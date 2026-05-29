@@ -3,6 +3,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { vi } from 'vitest';
 import EmployeeTable from '../src/components/EmployeeTable.jsx';
 
+vi.mock('../src/components/EmployeeFormModal.jsx', () => ({
+  default: () => null,
+}));
+
+vi.mock('../src/hooks/useEmployeeMutations.js', () => ({
+  useDeleteEmployee: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+
 vi.mock('antd', () => {
   const React = require('react');
 
@@ -17,6 +25,10 @@ vi.mock('antd', () => {
 
   return {
     Input,
+    Button: ({ children, onClick, ...props }) =>
+      React.createElement('button', { type: 'button', onClick, ...props }, children),
+    Popconfirm: ({ children, onConfirm }) =>
+      React.createElement('div', null, children, React.createElement('button', { type: 'button', onClick: onConfirm }, 'confirm')),
     Select: () => React.createElement('select', null),
     Space: ({ children }) => React.createElement('div', null, children),
     Table: ({ dataSource = [], loading }) =>
