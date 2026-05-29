@@ -16,6 +16,7 @@ describe('createApp', () => {
       expect(response.body).toMatchObject({
         status: 'ok',
         service: 'enterprise-salary-management',
+        database: 'disconnected',
       });
     });
   });

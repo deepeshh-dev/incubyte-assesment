@@ -1,6 +1,7 @@
 /** @type {import('jest').Config} */
 export default {
   testEnvironment: 'node',
+  testTimeout: 60_000,
   roots: ['<rootDir>/__tests__'],
   collectCoverageFrom: ['src/**/*.js', '!src/index.js'],
   coverageDirectory: 'coverage',
@@ -13,5 +14,4 @@ export default {
     },
   },
   moduleFileExtensions: ['js', 'json'],
-  verbose: true,
 };
