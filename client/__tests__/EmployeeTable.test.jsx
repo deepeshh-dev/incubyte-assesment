@@ -31,6 +31,13 @@ vi.mock('antd', () => {
       React.createElement('div', null, children, React.createElement('button', { type: 'button', onClick: onConfirm }, 'confirm')),
     Select: () => React.createElement('select', null),
     Space: ({ children }) => React.createElement('div', null, children),
+    Card: ({ children }) => React.createElement('div', null, children),
+    Skeleton: Object.assign(
+      ({ children }) => React.createElement('div', null, children),
+      {
+        Button: () => React.createElement('div', null),
+      }
+    ),
     Table: ({ dataSource = [], loading }) =>
       loading
         ? React.createElement('div', { 'data-testid': 'loading' })
@@ -87,8 +94,10 @@ describe('EmployeeTable', () => {
     });
   });
 
-  it('shows search input for roster filtering', () => {
+  it('shows search input for roster filtering', async () => {
     renderTable();
-    expect(screen.getByPlaceholderText(/search name/i)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByPlaceholderText(/search name/i)).toBeInTheDocument();
+    });
   });
 });
