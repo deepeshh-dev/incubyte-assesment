@@ -25,21 +25,11 @@
   padding: var(--space-xl);
 }
 
-.app__card {
-  max-width: 720px;
-  padding: var(--space-lg);
+.employee-table__filters {
+  margin-bottom: var(--space-md);
+}
+
+.employee-table .ant-table {
   border-radius: var(--radius-md);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface-elevated);
-  box-shadow: var(--shadow-md);
-}
-
-.app__card h2 {
-  margin: 0 0 var(--space-sm);
-  color: var(--color-primary);
-}
-
-.app__card p {
-  margin: 0;
-  color: var(--color-text-muted);
+  overflow: hidden;
 }
