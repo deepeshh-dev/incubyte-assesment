@@ -1,6 +1,6 @@
-describe('Commit 7 — insights API routes (Red)', () => {
-  it('exports insights routes', async () => {
-    const mod = await import('../src/routes/insights.js');
-    expect(mod.default).toBeDefined();
+describe('Commit 8 — seed script (Red)', () => {
+  it('exports runSeed from scripts/seed.js', async () => {
+    const mod = await import('../scripts/seed.js');
+    expect(typeof mod.runSeed).toBe('function');
   });
 });
