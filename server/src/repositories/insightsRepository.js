@@ -1,8 +1,54 @@
 import { Employee } from '../models/Employee.js';
+import {
+  countrySalaryMetricsPipeline,
+  jobTitleAveragesPipeline,
+  salaryBucketAutoPipeline,
+  salaryBucketPipeline,
+} from './aggregationPipelines.js';
 
 /** @param {number} value */
 function roundCurrency(value) {
   return Math.round(value * 100) / 100;
+}
+
+/** @param {import('mongoose').Model} model @param {object[]} pipeline */
+async function runAggregate(model, pipeline) {
+  return model.aggregate(pipeline).allowDiskUse(true).exec();
+}
+
+/**
+ * @param {Array<{ _id: number; count: number; avgSalary: number; minSalary: number; maxSalary: number }>} buckets
+ * @param {number[]} boundaries
+ */
+function mapFixedBuckets(buckets, boundaries) {
+  return buckets
+    .filter((bucket) => bucket._id !== 'overflow')
+    .map((bucket) => {
+      const min = bucket._id;
+      const boundaryIndex = boundaries.indexOf(min);
+      const max =
+        boundaryIndex >= 0 && boundaryIndex < boundaries.length - 1
+          ? boundaries[boundaryIndex + 1] - 1
+          : boundaries[boundaries.length - 1];
+
+      return {
+        min,
+        max,
+        count: bucket.count,
+        avgSalary: roundCurrency(bucket.avgSalary),
+        minSalary: bucket.minSalary,
+        maxSalary: bucket.maxSalary,
+      };
+    })
+    .sort((a, b) => a.min - b.min);
+}
+
+/** @param {Array<Record<string, number>>} rows */
+function roundAvgRows(rows) {
+  return rows.map((row) => ({
+    ...row,
+    avgSalary: roundCurrency(row.avgSalary),
+  }));
 }
 
 /**
@@ -10,106 +56,44 @@ function roundCurrency(value) {
  */
 export function createInsightsRepository({ model = Employee } = {}) {
   return {
-    /** @returns {Promise<Array<{ country: string; minSalary: number; maxSalary: number; avgSalary: number; count: number }>>} */
     async getCountrySalaryMetrics() {
-      const rows = await model.aggregate([
-        {
-          $group: {
-            _id: '$country',
-            minSalary: { $min: '$salary' },
-            maxSalary: { $max: '$salary' },
-            avgSalary: { $avg: '$salary' },
-            count: { $sum: 1 },
-          },
-        },
-        {
-          $project: {
-            _id: 0,
-            country: '$_id',
-            minSalary: 1,
-            maxSalary: 1,
-            avgSalary: 1,
-            count: 1,
-          },
-        },
-        { $sort: { country: 1 } },
-      ]);
-
-      return rows.map((row) => ({
-        ...row,
-        avgSalary: roundCurrency(row.avgSalary),
-      }));
+      return runAggregate(model, countrySalaryMetricsPipeline()).then(roundAvgRows);
     },
 
-    /**
-     * @param {string} country
-     * @returns {Promise<Array<{ jobTitle: string; avgSalary: number; count: number }>>}
-     */
+    /** @param {string} country */
     async getAverageSalaryByJobTitle(country) {
-      const rows = await model.aggregate([
-        { $match: { country } },
-        {
-          $group: {
-            _id: '$jobTitle',
-            avgSalary: { $avg: '$salary' },
-            count: { $sum: 1 },
-          },
-        },
-        {
-          $project: {
-            _id: 0,
-            jobTitle: '$_id',
-            avgSalary: 1,
-            count: 1,
-          },
-        },
-        { $sort: { jobTitle: 1 } },
-      ]);
-
-      return rows.map((row) => ({
-        ...row,
-        avgSalary: roundCurrency(row.avgSalary),
-      }));
+      return runAggregate(model, jobTitleAveragesPipeline(country)).then(roundAvgRows);
     },
 
     /**
      * @param {{ country: string; boundaries: number[] }} params
-     * @returns {Promise<Array<{ min: number; max: number; count: number }>>}
      */
     async getSalaryDistribution({ country, boundaries }) {
       if (!Array.isArray(boundaries) || boundaries.length < 2) {
         throw new Error('boundaries must contain at least two numeric edges');
       }
 
-      const buckets = await model.aggregate([
-        { $match: { country } },
-        {
-          $bucket: {
-            groupBy: '$salary',
-            boundaries,
-            default: 'overflow',
-            output: { count: { $sum: 1 } },
-          },
-        },
-      ]);
+      const buckets = await runAggregate(
+        model,
+        salaryBucketPipeline({ country, boundaries }),
+      );
 
-      return buckets
-        .filter((bucket) => bucket._id !== 'overflow')
-        .map((bucket) => {
-          const min = bucket._id;
-          const boundaryIndex = boundaries.indexOf(min);
-          const max =
-            boundaryIndex >= 0 && boundaryIndex < boundaries.length - 1
-              ? boundaries[boundaryIndex + 1] - 1
-              : boundaries[boundaries.length - 1];
+      return mapFixedBuckets(buckets, boundaries);
+    },
 
-          return {
-            min,
-            max,
-            count: bucket.count,
-          };
-        })
-        .sort((a, b) => a.min - b.min);
+    /**
+     * @param {{ country: string; bucketCount: number }} params
+     */
+    async getAutoSalaryDistribution({ country, bucketCount }) {
+      const rows = await runAggregate(
+        model,
+        salaryBucketAutoPipeline({ country, bucketCount }),
+      );
+
+      return rows.map((row) => ({
+        ...row,
+        avgSalary: roundCurrency(row.avgSalary),
+      }));
     },
   };
 }

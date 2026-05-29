@@ -36,12 +36,16 @@ describe('insightsRepository', () => {
   });
 
   it('supports dependency injection for mocking', async () => {
-    const aggregate = jest.fn().mockResolvedValue([]);
+    const exec = jest.fn().mockResolvedValue([]);
+    const aggregate = jest.fn().mockReturnValue({
+      allowDiskUse: jest.fn().mockReturnValue({ exec }),
+    });
     const repo = createInsightsRepository({ model: { aggregate } });
 
     await repo.getCountrySalaryMetrics();
 
     expect(aggregate).toHaveBeenCalled();
+    expect(exec).toHaveBeenCalled();
   });
 
   describe('getCountrySalaryMetrics', () => {
@@ -82,19 +86,31 @@ describe('insightsRepository', () => {
   });
 
   describe('getSalaryDistribution', () => {
-    it('returns histogram buckets for salaries in a country', async () => {
+    it('returns histogram buckets with per-bucket stats', async () => {
       const buckets = await insightsRepository.getSalaryDistribution({
         country: 'US',
         boundaries: [0, 60_000, 90_000, 120_000],
       });
 
-      expect(buckets.length).toBeGreaterThan(0);
       expect(buckets.reduce((sum, bucket) => sum + bucket.count, 0)).toBe(3);
       expect(buckets[0]).toMatchObject({
         min: expect.any(Number),
         max: expect.any(Number),
         count: expect.any(Number),
+        avgSalary: expect.any(Number),
       });
+    });
+  });
+
+  describe('getAutoSalaryDistribution', () => {
+    it('uses $bucketAuto for dynamic binning', async () => {
+      const buckets = await insightsRepository.getAutoSalaryDistribution({
+        country: 'US',
+        bucketCount: 3,
+      });
+
+      expect(buckets.length).toBeGreaterThan(0);
+      expect(buckets.reduce((sum, b) => sum + b.count, 0)).toBe(3);
     });
   });
 });

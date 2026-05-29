@@ -22,7 +22,18 @@ export function createInsightsService({ repository = insightsRepository } = {}) 
     /** @param {Record<string, unknown>} query */
     getSalaryHistogram(query) {
       const params = parseOrThrow(salaryHistogramQuerySchema, query);
-      return repository.getSalaryDistribution(params);
+
+      if (params.mode === 'auto') {
+        return repository.getAutoSalaryDistribution({
+          country: params.country,
+          bucketCount: params.bucketCount,
+        });
+      }
+
+      return repository.getSalaryDistribution({
+        country: params.country,
+        boundaries: params.boundaries,
+      });
     },
   };
 }
